@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duolingo Study Game Builder</title>
+<style>
+:root{color-scheme:light;--ink:#1d332d;--muted:#4b625a;--green:#186341;--line:#cbded3;--paper:#f4f8f3;font:100%/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink)}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar,main{max-width:66rem;margin:auto;padding:1rem}
+.bar,.controls,.actions,.stats,.question-top{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
+.bar,.question-top{justify-content:space-between}
+.brand{font-size:1.15rem;font-weight:850}
+main{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:1.2rem}
+h1,h2,h3,p{margin:0 0 .65rem}
+h1{font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.2}
+h2{font-size:clamp(1.25rem,3vw,1.65rem);line-height:1.3}
+h3{font-size:1rem}
+button,select,input{font:inherit;color:inherit}
+button,select{min-height:44px;background:#fff;border:1px solid var(--line);border-bottom-width:3px;border-radius:.75rem;padding:.4rem .8rem}
+button{font-weight:700;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--green);background:#eaf6eb}
+button:disabled{cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.primary,.primary:hover:not(:disabled){color:#fff;background:var(--green);border-color:#10472e}
+.controls [aria-pressed=true]{background:#e2f4df;color:var(--green)}
+.route{display:grid;gap:.4rem;margin:.5rem 0}
+.route button,.option{display:flex;align-items:center;gap:.65rem;text-align:left}
+.route [aria-current=step],.option[aria-pressed=true]{background:#e2f4df;border-color:#86b798}
+.number,kbd{flex:none;background:#eef4ec;border-radius:.45rem;min-width:1.7rem;text-align:center}
+kbd{font:700 .85rem/1.6 system-ui}
+.stats{margin-bottom:.7rem}
+.stat,.card{background:#fff;border:1px solid var(--line);border-radius:.8rem;padding:.45rem .7rem}
+.stat{font-size:.9rem;font-weight:750}
+.panel{background:#fff;border:1px solid var(--line);border-bottom-width:4px;border-radius:1.2rem;padding:clamp(.9rem,3vw,1.45rem)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.65rem;margin:.85rem 0}
+.card{background:#f7faf5;padding:.75rem}
+.card p:last-child{margin:0}
+.muted,.hint{color:var(--muted);font-size:.88rem}
+.hint{margin:.7rem 0 0}
+progress{width:100%;height:.7rem;accent-color:var(--green);margin:.35rem 0 .9rem}
+.options{display:grid;gap:.5rem;margin:.9rem 0}
+.option.right,.feedback.good{background:#e3f5e5;border-color:#90c5a1}
+.option.wrong,.feedback.bad{background:#fce9e9;border-color:#deb1b1}
+.feedback{border:1px solid var(--line);border-radius:.7rem;padding:.65rem;margin:.7rem 0}
+input[type=text]{width:100%;margin:.3rem 0 .75rem;border:1px solid #819d90;border-radius:.6rem;padding:.55rem;min-height:44px}
+.sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:700px){main{grid-template-columns:1fr;gap:.6rem}.route{display:flex;overflow-x:auto;padding-bottom:.2rem}.route button{flex:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">Study Game</div>
+  <div class="controls" aria-label="Audio controls">
+    <button id="effects" type="button" aria-pressed="true">Sound on</button>
+    <button id="voice" type="button" aria-pressed="false">Narration off</button>
+    <label class="sr-only" for="speed">Narration speed</label>
+    <select id="speed"><option value="1">Voice 1×</option><option value="1.25">Voice 1.25×</option></select>
+  </div>
+</header>
+<main>
+  <aside><strong>Unit path</strong><p id="coverage" class="muted"></p><nav id="route" class="route" aria-label="Study units"></nav></aside>
+  <section aria-label="Study game">
+    <div id="stats" class="stats" aria-label="Study statistics"></div>
+    <article id="panel" class="panel"></article>
+    <p id="notice" class="sr-only" role="status"></p>
+  </section>
+</main>
+<script id="STUDY_DATA" type="application/json">
+[
+  {
+    "title": "Weather and climate",
+    "cards": [
+      {"term":"Weather","definition":"Air conditions at a place and time.","example":"It rains this afternoon.","clue":"Think about today or this week."},
+      {"term":"Climate","definition":"Long-term patterns in weather.","example":"A region usually has dry summers.","clue":"Look for a pattern across many years."}
+    ],
+    "questions": [
+      {"type":"choice","prompt":"Which describes weather?","options":["A storm this morning","Typical summers over 30 years","The usual yearly rainfall"],"answer":"A storm this morning","explanation":"A storm this morning is a short-term event."},
+      {"type":"scenario","prompt":"A town has had generally snowy winters for decades. Which concept describes that pattern?","options":["Weather","Climate"],"answer":"Climate","explanation":"Decades of observations describe a long-term pattern."}
+    ]
+  },
+  {
+    "title": "The water cycle",
+    "cards": [
+      {"term":"Evaporation","definition":"Liquid water changes into water vapour.","example":"A puddle dries in the sun.","clue":"Look for liquid becoming gas."},
+      {"term":"Condensation","definition":"Water vapour changes into liquid.","example":"Droplets collect on a cold glass.","clue":"Look for gas becoming liquid."}
+    ],
+    "questions": [
+      {"type":"match","prompt":"Match the process to this example: water vapour forms droplets on a window.","options":["Evaporation","Condensation"],"answer":"Condensation","explanation":"Water vapour changed into liquid droplets."},
+      {"type":"blank","prompt":"A puddle becomes water vapour through ___.","answer":"evaporation","aliases":["evaporating"],"explanation":"Evaporation turns liquid water into water vapour."}
+    ]
+  }
+]
+</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const escapeHtml = text => String(text).replace(/[&<>"']/g, char =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+const normalize = value => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+const raw = byId('STUDY_DATA').textContent;
+const units = JSON.parse(raw);
+const roundSize = 6;
+const maxHearts = 5;
+const hash = Array.from(raw).reduce((value, char) => Math.imul(value ^ char.codePointAt(0), 16777619), 2166136261);
+const storageKey = 'study-game:v1:' + (hash >>> 0).toString(16);
+const state = {active:0, xp:0, streak:0, sound:true, voice:false, speed:1, units:units.map(() => null)};
+let storageAvailable = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+  if (saved) Object.assign(state, saved);
+} catch { storageAvailable = false; }
+
+const panel = byId('panel');
+const live = byId('notice');
+const voiceAvailable = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+const Audio = window.AudioContext || window.webkitAudioContext;
+const unit = () => units[state.active];
+const progress = () => state.units[state.active];
+const finished = (index) => Boolean(state.units[index]?.complete);
+const retrying = run => run.next === run.end;
+const questionIndex = run => retrying(run) ? run.missed[0] : run.next;
+const question = () => {
+  const run = progress();
+  return run && !run.complete && !run.paused ? unit().questions[questionIndex(run)] : null;
+};
+let selection = '';
+let audio;
+
+function save() {
+  try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+  catch { storageAvailable = false; }
+}
+
+function play(type) {
+  if (!state.sound || !Audio) return;
+  const patterns = {
+    correct:[[523,0],[659,.07],[784,.14]],
+    wrong:[[155,0],[124,.09]],
+    clear:[[523,0],[659,0],[784,0],[1047,.18]]
+  };
+  try {
+    audio ||= new Audio();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    for (const [frequency, delay] of patterns[type]) {
+      const start = audio.currentTime + delay;
+      const oscillator = audio.createOscillator();
+      const volume = audio.createGain();
+      oscillator.type = type === 'wrong' ? 'sine' : 'triangle';
+      oscillator.frequency.value = frequency;
+      volume.gain.setValueAtTime(.001, start);
+      volume.gain.exponentialRampToValueAtTime(.055, start + .02);
+      volume.gain.exponentialRampToValueAtTime(.001, start + .21);
+      oscillator.connect(volume).connect(audio.destination);
+      oscillator.start(start);
+      oscillator.stop(start + .22);
+    }
+  } catch {}
+}
+
+function narration() {
+  const item = question();
+  const run = progress();
+  if (!item) return run?.complete ? `${unit().title}. Unit clear.` : unit().title;
+  if (run.feedback) {
+    const correct = run.feedback.correct ? 'Correct.' : `Answer: ${item.answer}.`;
+    return `${correct} ${item.explanation}`;
+  }
+  return [item.prompt, ...(item.options || [])].join(' ');
+}
+
+function speak(manual = false) {
+  if (!voiceAvailable || (!state.voice && !manual)) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(narration());
+  utterance.rate = state.speed;
+  speechSynthesis.speak(utterance);
+}
+
+function showAndFocus(id) {
+  selection = '';
+  live.textContent = '';
+  save();
+  render();
+  byId(id)?.focus();
+  if (id === 'prompt' || progress()?.complete) speak();
+}
+
+function openUnit(index) {
+  if (voiceAvailable) speechSynthesis.cancel();
+  state.active = index;
+  showAndFocus(question() ? 'prompt' : 'screen-title');
+}
+
+function startRound() {
+  const next = progress()?.next ?? 0;
+  state.units[state.active] = {
+    next, end:Math.min(next + roundSize, unit().questions.length),
+    missed:[], hearts:maxHearts, feedback:null, paused:false, complete:false
+  };
+  showAndFocus('prompt');
+}
+
+function select(option) {
+  selection = option.dataset.option;
+  for (const button of panel.querySelectorAll('[data-option]')) {
+    button.setAttribute('aria-pressed', String(button === option));
+  }
+  live.textContent = `Selected ${selection}.`;
+}
+
+function check() {
+  const run = progress();
+  const item = question();
+  if (!item || run.feedback) return;
+  const response = item.type === 'blank' ? byId('response').value.trim() : selection;
+  if (!response) {
+    live.textContent = item.type === 'blank' ? 'Type an answer first.' : 'Choose an answer first.';
+    return;
+  }
+  const correct = item.type === 'blank'
+    ? [item.answer, ...(item.aliases || [])].some(answer => normalize(answer) === normalize(response))
+    : item.answer === response;
+  if (correct) {
+    state.streak++;
+    if (!retrying(run)) state.xp += 10;
+  } else {
+    state.streak = 0;
+    run.hearts = Math.max(0, run.hearts - 1);
+  }
+  run.feedback = {correct,response};
+  play(correct ? 'correct' : 'wrong');
+  showAndFocus('advance');
+  speak();
+}
+
+function advance() {
+  const run = progress();
+  const index = questionIndex(run);
+  if (retrying(run)) run.missed.shift();
+  else run.next++;
+  if (!run.feedback.correct) run.missed.push(index);
+  run.feedback = null;
+  const cleared = retrying(run) && run.missed.length === 0;
+  run.complete = cleared && run.next === unit().questions.length;
+  run.paused = cleared && !run.complete;
+  if (run.complete) play('clear');
+  showAndFocus(cleared ? 'screen-title' : 'prompt');
+}
+
+const button = (action, label, primary = false) =>
+  `<button type="button" data-action="${action}" ${action === 'advance' ? 'id="advance"' : ''} ${primary ? 'class="primary"' : ''}>${label}</button>`;
+const replayButton = () => voiceAvailable ? button('replay','Replay voice') : '';
+const heading = title => `<h1 id="screen-title" tabindex="-1">${escapeHtml(title)}</h1>`;
+const cards = () => `<section class="cards" aria-label="Concept cards">${unit().cards.map(card =>
+  `<div class="card"><h3>${escapeHtml(card.term)}</h3><p>${escapeHtml(card.definition)}</p>
+  <p><strong>Example:</strong> ${escapeHtml(card.example)}</p><p><strong>Clue:</strong> ${escapeHtml(card.clue)}</p></div>`).join('')}</section>`;
+
+function reviewView(run) {
+  if (run?.complete) {
+    const next = units.findIndex((_, index) => index > state.active && !finished(index));
+    const target = next === -1 ? units.findIndex((_, index) => !finished(index)) : next;
+    const message = target < 0 ? 'All units complete.' : 'Unit clear.';
+    return heading(unit().title) + `<p><strong>${message}</strong></p>` +
+      (target < 0 ? '' : button(`unit-${target}`,'Next unit',true)) + cards();
+  }
+  return heading(unit().title) + (run?.paused ? '<p>Round clear. Ready for the next set?</p>' : cards()) +
+    button('start', run?.paused ? 'Start next round' : 'Start unit', true);
+}
+
+function quizView(item, run) {
+  const feedback = run.feedback;
+  const retry = retrying(run);
+  const stage = retry ? `Retry · ${run.missed.length} remaining` : `Question ${run.next + 1} of ${unit().questions.length}`;
+  const answerBox = feedback ? escapeHtml(feedback.response) : '';
+  const blank = `<label for="response">Your answer</label><input id="response" type="text" autocomplete="off" value="${answerBox}" ${feedback ? 'readonly' : ''}>`;
+  const choices = `<div class="options" role="group" aria-label="Answer options">${(item.options || []).map((option, index) => {
+    const grade = feedback ? (option === item.answer ? ' right' : option === feedback.response ? ' wrong' : '') : '';
+    return `<button type="button" class="option${grade}" data-option="${escapeHtml(option)}" aria-pressed="${option === selection || option === feedback?.response}" ${feedback ? 'disabled' : ''}><kbd>${index + 1}</kbd>${escapeHtml(option)}</button>`;
+  }).join('')}</div>`;
+  const note = feedback
+    ? `<p class="feedback ${feedback.correct ? 'good' : 'bad'}" role="status"><strong>${feedback.correct ? 'Correct.' : `Answer: ${escapeHtml(item.answer)}.`}</strong> ${escapeHtml(item.explanation)}</p>`
+    : '';
+  return `<div class="question-top"><strong>${escapeHtml(unit().title)}</strong><span class="muted">${stage}</span></div>
+  <progress max="${unit().questions.length}" value="${run.next}" aria-label="First attempts completed"></progress>
+  <h2 id="prompt" tabindex="-1">${escapeHtml(item.prompt)}</h2>${item.type === 'blank' ? blank : choices}${note}
+  <div class="actions">${feedback ? button('advance','Continue',true) : button('check','Check answer',true)}${replayButton()}</div>
+  <p class="hint">${item.type === 'blank' ? '' : '1–4 select · '}Enter ${feedback ? 'continues' : 'checks'}${voiceAvailable ? ' · R replays' : ''}</p>`;
+}
+
+function render() {
+  const item = question();
+  const run = progress();
+  byId('coverage').textContent = `${units.filter((_, index) => finished(index)).length} / ${units.length} units clear`;
+  byId('route').innerHTML = units.map((entry, index) =>
+    `<button type="button" data-action="unit-${index}" ${index === state.active ? 'aria-current="step"' : ''}>
+    <span class="number">${finished(index) ? '✓' : index + 1}</span>${escapeHtml(entry.title)}</button>`).join('');
+  byId('stats').innerHTML = `<span class="stat">⚡ ${state.xp} XP</span><span class="stat">🔥 ${state.streak} streak</span>
+    <span class="stat">♥ ${run?.hearts ?? maxHearts} / ${maxHearts} hearts</span>`;
+  panel.innerHTML = (item ? quizView(item, run) : reviewView(run)) +
+    (storageAvailable ? '' : '<p class="hint">This browser is keeping progress for the current page only.</p>');
+}
+
+const controls = {start:startRound, check, advance, replay:() => speak(true)};
+function handleAction(event) {
+  const option = event.target.closest('[data-option]');
+  if (option) { select(option); return; }
+  const action = event.target.closest('[data-action]')?.dataset.action;
+  if (action?.startsWith('unit-')) openUnit(Number(action.slice(5)));
+  else if (action && Object.hasOwn(controls, action)) controls[action]();
+}
+
+function renderAudioControls() {
+  byId('effects').disabled = !Audio;
+  byId('effects').textContent = Audio ? `Sound ${state.sound ? 'on' : 'off'}` : 'Sound unavailable';
+  byId('effects').setAttribute('aria-pressed', String(state.sound && Boolean(Audio)));
+  byId('voice').disabled = !voiceAvailable;
+  byId('voice').textContent = voiceAvailable ? `Narration ${state.voice ? 'on' : 'off'}` : 'Narration unavailable';
+  byId('voice').setAttribute('aria-pressed', String(state.voice && voiceAvailable));
+  byId('speed').disabled = !voiceAvailable;
+  byId('speed').value = String(state.speed);
+}
+
+byId('route').addEventListener('click', handleAction);
+panel.addEventListener('click', handleAction);
+byId('effects').onclick = () => { state.sound = !state.sound; save(); renderAudioControls(); };
+byId('voice').onclick = () => {
+  state.voice = !state.voice;
+  if (state.voice) speak(); else speechSynthesis.cancel();
+  save(); renderAudioControls();
+};
+byId('speed').onchange = event => { state.speed = Number(event.target.value); save(); speak(); };
+document.addEventListener('keydown', event => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || !question()) return;
+  const typing = event.target.matches('input,select,textarea,[contenteditable=true]');
+  const optionFocused = event.target.matches('[data-option]');
+  if (event.key === 'Enter' && (event.target.id === 'response' || (!typing && (optionFocused || !event.target.closest('button'))))) {
+    event.preventDefault();
+    if (progress().feedback) advance(); else check();
+  } else if (!typing && /^[1-4]$/.test(event.key)) {
+    const option = panel.querySelectorAll('[data-option]')[Number(event.key) - 1];
+    if (option && !option.disabled) { event.preventDefault(); select(option); }
+  } else if (!typing && event.key.toLowerCase() === 'r' && voiceAvailable) {
+    event.preventDefault();
+    speak(true);
+  }
+});
+renderAudioControls();
+render();
+</script>
+</body>
+</html>
