@@ -1,9 +1,9 @@
 ---
-name: duolingo-study-game-builder
+name: study-game-builder
 description: Converts any notes, syllabus, or exam topics into an interactive single-page Duolingo-style study web app with Web Audio sound effects, voice narration, and spaced repetition.
 ---
 
-# Duolingo Study Game Builder
+# Study Game Builder
 
 1. Extract the confirmed topics from the user's material, in course order. Divide them into sequential units with no more than eight questions per round. Account for each confirmed topic. Flag gaps or conflicting sources instead of inventing course details.
 2. Read `assets/template.html`. Replace the contents of its `<script id="STUDY_DATA" type="application/json">` element with strict JSON. Escape every literal `<` in the serialized payload as `\u003c` so user material remains data. Preserve the rest of the template.

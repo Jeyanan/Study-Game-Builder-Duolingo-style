@@ -1,20 +1,20 @@
-# Duolingo Study Game Builder
+# Study Game Builder
 
 Turn a study guide, syllabus, or topic list into a single untimed study game. Learners follow a unit path, review concept cards, and practise multiple choice, scenarios, term matching, and fill-in-the-blank questions. The game includes XP, streaks, five hearts, synthesized sound, optional narration, and end-of-round retries. Progress saves locally where browser storage is available.
 
 ## Quick start
 
-1. **Set up your assistant.** For a Custom GPT or ChatGPT Project, upload `SKILL.md` and `assets/template.html` and tell the assistant to follow the skill. For Codex, copy this folder into `~/.codex/skills/` or a repo's `.agents/skills/`, then start a new session.
+1. **Set up your assistant.** For a Custom GPT or ChatGPT Project, upload `SKILL.md` and `assets/template.html` and tell the assistant to follow the skill. For Codex, copy the skill files into `~/.codex/skills/study-game-builder/` or a repo's `.agents/skills/study-game-builder/`, then start a new session.
 2. **Add your material.** Attach your notes and use the prompt below. The assistant returns a self-contained HTML file.
 3. **Open the game.** Open the returned HTML file in a current browser. To try the included demo, open `assets/template.html` directly. Narration uses your browser's installed voices.
 
-**Prompt:** `Use $duolingo-study-game-builder to turn these study notes into one interactive HTML study game.`
+**Prompt:** `Use $study-game-builder to turn these study notes into one interactive HTML study game.`
 
 This is an independent project inspired by Duolingo's study mechanics.
 
 ## MIT License
 
-Copyright (c) 2026 Duolingo Study Game Builder contributors
+Copyright (c) 2026 Study Game Builder contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
